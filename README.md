@@ -34,6 +34,7 @@ Physics uses [Planck.js](https://github.com/piqnt/planck.js) (MIT, license in `l
 - `game.js`: game logic
 - `render.js`: graphics
 - `particles.js`: effects
-- `menu.css`: menus and the flag counter
+- `home.js`: the pixel-art home menu, drawn from the game's own art
+- `menu.css`: menu styles
 
-Menu fonts are [Cinzel](https://github.com/NDISCOVER/Cinzel) and Cinzel Decorative (SIL Open Font License, licenses in `fonts/`).
+Menu fonts are [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) and [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License, licenses in `fonts/`).

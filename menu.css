@@ -1,6 +1,5 @@
 @font-face{font-family:Cinzel;font-weight:400;src:url(fonts/cinzel-latin-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Cinzel;font-weight:600;src:url(fonts/cinzel-latin-600-normal.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Cinzel Decorative";font-weight:700;src:url(fonts/cinzel-decorative-latin-700-normal.woff2) format("woff2");font-display:swap}
 :root{--ink:#f3efe6;--dim:#a9b4c9;--gold:#ffc766;--u:clamp(6px,min(1.32vh,2vw),17px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -16,19 +15,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #controls{z-index:3;background:rgba(4,7,16,.95)}
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(calc(var(--u)*1.2))}}
-h1,h2{margin:0;color:var(--ink);text-shadow:0 0 calc(var(--u)*2) rgba(150,200,255,.55),0 2px 6px #000}
-h1{font:700 calc(var(--u)*13)/1 "Cinzel Decorative",Cinzel,serif;letter-spacing:.08em;margin-right:-.08em}
+h2{margin:0;color:var(--ink);text-shadow:0 0 calc(var(--u)*2) rgba(150,200,255,.55),0 2px 6px #000}
 h2{font:600 calc(var(--u)*5)/1.1 Cinzel,serif;letter-spacing:.14em;margin-right:-.14em}
 .orn{display:block;margin:calc(var(--u)*.8) auto;width:calc(var(--u)*48);max-width:92%;height:auto;color:#dfe8f7;filter:drop-shadow(0 0 6px rgba(150,200,255,.5))}
 .orn.low{transform:scaleY(-1);opacity:.75}
-
-/* flag count */
-.flags{margin:calc(var(--u)*1.2) 0}
-.pips{display:flex;justify-content:center;gap:calc(var(--u)*.7);height:calc(var(--u)*2.9)}
-.pips svg{width:calc(var(--u)*2);height:100%;color:#59647c}
-.pips svg.on{color:var(--gold);filter:drop-shadow(0 0 5px rgba(255,180,70,.8))}
-.count{margin:calc(var(--u)*.5) 0 0;font-size:max(12px,calc(var(--u)*1.75));letter-spacing:.08em;color:var(--dim)}
-.count b{color:var(--gold);font-weight:600}
 
 /* text-only options with a pointer on each side */
 .items{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.35)}
@@ -54,18 +44,41 @@ dt{font-weight:600;color:var(--gold)}dd{margin:0}
 @keyframes drift{15%{opacity:.7}80%{opacity:.35}to{transform:translate(9vw,-105vh);opacity:0}}
 
 /* while playing */
-#hud{position:absolute;left:10px;top:10px;padding:.45em .8em;border-radius:3px;background:rgba(5,9,20,.6);display:flex;align-items:center;gap:.4em;font:600 max(14px,calc(var(--u)*2.2))/1 Cinzel,serif;text-shadow:0 0 4px #000,0 1px 3px #000;pointer-events:none}
-#hud svg{width:1em;height:1.45em;color:var(--gold);filter:drop-shadow(0 1px 2px #000)}
-#hud.pop{animation:pop .9s ease-out}
-@keyframes pop{20%{transform:scale(1.6);color:var(--gold)}}
-#hud,.pips{transform-origin:left top}
 #menuBtn{position:fixed;z-index:1;right:10px;top:10px;font:600 14px/1 Cinzel,serif;letter-spacing:.06em;color:var(--ink);background:rgba(5,9,20,.6);border:0;border-radius:3px;padding:10px 14px;cursor:pointer;opacity:.9}
 #menuBtn:hover,#menuBtn:focus-visible{opacity:1}
 #menuBtn:focus-visible{outline:2px solid #fff}
 #error{position:fixed;z-index:9;left:0;right:0;top:0;padding:12px;background:#8d1f1f;text-align:center;font-family:system-ui,sans-serif}
-@media (prefers-reduced-motion:reduce){.screen,.items button,#hud.pop{animation:none}.motes{display:none}}
+@media (prefers-reduced-motion:reduce){.screen,.items button{animation:none}.motes{display:none}}
 /* sideways phones: two columns so every option fits */
 @media (max-height:480px){
-.screen{padding:8px}h1{font-size:calc(var(--u)*8)}.orn{width:calc(var(--u)*40);margin:2px auto}.orn.low{display:none}.flags{margin:4px 0}
+.screen{padding:8px}.orn{width:calc(var(--u)*40);margin:2px auto}.orn.low{display:none}
 .items{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.items button{padding:9px calc(var(--u)*5)}.items button:only-child{grid-column:1/-1;justify-self:center}
 .small{margin-top:6px}dl{margin:6px auto;gap:4px 16px}}
+
+/* home menu: the scene is drawn by home.js, --k is the size of one art pixel */
+@font-face{font-family:Pixelify;font-weight:500;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Pixelify;font-weight:700;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format("woff2")}
+#menu,.leaving,#controls.px{font-variant-ligatures:none}
+#menu,.leaving{--k:3px;position:fixed;inset:0;z-index:2;overflow:hidden;background:#4d9be6;font-family:Pixelify,monospace;user-select:none;-webkit-user-select:none}
+.leaving{opacity:0;pointer-events:none;transition:opacity .35s}
+#scene{inset:0 auto auto 0;image-rendering:pixelated}
+#menu h1,.leaving h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#menu .items,.leaving .items{display:block}
+#menu .items button,.leaving .items button{position:absolute;width:calc(var(--k)*128);height:calc(var(--k)*22);padding:0;margin:0;white-space:nowrap;animation:none;transition:none;
+  font:500 calc(var(--k)*13)/1 Pixelify,monospace;letter-spacing:0;color:#e4e0ee;text-shadow:var(--k) var(--k) 0 #1b1424,0 var(--k) 0 #1b1424,calc(var(--k)*-1) 0 0 #1b1424,var(--k) 0 0 #1b1424,0 calc(var(--k)*-1) 0 #1b1424}
+#menu .items button::before,#menu .items button::after{display:none}
+#menu .items button.pick{color:#ffd75e}
+#menu .items button.warn{color:#ff8a78}
+#menu .items button:active{transform:translateY(var(--k))}
+#menu:not(.ready) .items button:not(#play){visibility:hidden}
+#menu:not(.ready) #play{left:0;right:0;top:45%;margin:auto}
+#menu .small,.leaving .small{position:absolute;left:0;right:0;margin:0;text-align:center;font:500 max(11px,calc(var(--k)*8))/1.2 Pixelify,monospace;color:#fff;text-shadow:var(--k) var(--k) 0 #1b1424,0 0 calc(var(--k)*2) #1b1424}
+#menu .small{pointer-events:none}#menu .small span{pointer-events:auto;background:rgba(27,20,36,.72);padding:calc(var(--k)*1) calc(var(--k)*4)}
+#menu .small a{color:#a8dcff}
+/* the controls page matches when opened from the home menu */
+#controls.px{background:rgba(27,20,36,.93);font-family:Pixelify,monospace}
+#controls.px h2{font:700 calc(var(--u)*6)/1.1 Pixelify,monospace;letter-spacing:0;margin:0;color:#ffd75e;text-shadow:3px 3px 0 #000}
+#controls.px .orn{display:none}
+#controls.px dl{font-size:max(14px,calc(var(--u)*2.2))}#controls.px dt{font-weight:700;color:#8fd3ff}
+#controls.px .items button{font:500 max(18px,calc(var(--u)*3.2))/1.2 Pixelify,monospace;color:#ffd75e;text-shadow:3px 3px 0 #000}
+#controls.px .items button::before,#controls.px .items button::after{display:none}
