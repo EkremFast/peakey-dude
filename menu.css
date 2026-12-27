@@ -56,29 +56,28 @@ dt{font-weight:600;color:var(--gold)}dd{margin:0}
 .small{margin-top:6px}dl{margin:6px auto;gap:4px 16px}}
 
 /* home menu: the scene is drawn by home.js, --k is the size of one art pixel */
-@font-face{font-family:Pixelify;font-weight:500;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:Pixelify;font-weight:700;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format("woff2")}
-#menu,.leaving,#controls.px{font-variant-ligatures:none}
-#menu,.leaving{--k:3px;position:fixed;inset:0;z-index:2;overflow:hidden;background:#4d9be6;font-family:Pixelify,monospace;user-select:none;-webkit-user-select:none}
+@font-face{font-family:Jersey;src:url(fonts/jersey-20-latin-400-normal.woff2) format("woff2")}
+#menu,.leaving{--k:4px;position:fixed;inset:0;z-index:2;overflow:hidden;background:#4d8cd8;font-family:Jersey,Impact,sans-serif;user-select:none;-webkit-user-select:none}
 .leaving{opacity:0;pointer-events:none;transition:opacity .35s}
 #scene{inset:0 auto auto 0;image-rendering:pixelated}
 #menu h1,.leaving h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #menu .items,.leaving .items{display:block}
-#menu .items button,.leaving .items button{position:absolute;width:calc(var(--k)*128);height:calc(var(--k)*22);padding:0;margin:0;white-space:nowrap;animation:none;transition:none;
-  font:500 calc(var(--k)*13)/1 Pixelify,monospace;letter-spacing:0;color:#e4e0ee;text-shadow:var(--k) var(--k) 0 #1b1424,0 var(--k) 0 #1b1424,calc(var(--k)*-1) 0 0 #1b1424,var(--k) 0 0 #1b1424,0 calc(var(--k)*-1) 0 #1b1424}
+#menu .items button,.leaving .items button{position:absolute;width:calc(var(--k)*110);padding:0;margin:0;white-space:nowrap;text-align:center;animation:none;transition:transform .12s,color .12s;
+  font:400 calc(var(--k)*16)/1 Jersey,Impact,sans-serif;letter-spacing:.02em;color:#fff1e2;text-shadow:calc(var(--k)*-1) 0 0 #323353,var(--k) 0 0 #323353,0 calc(var(--k)*-1) 0 #323353,0 calc(var(--k)*1.5) 0 #323353,calc(var(--k)*-1) var(--k) 0 #323353,var(--k) var(--k) 0 #323353}
+#menu.wide .items button,.leaving.wide .items button{text-align:left}
 #menu .items button::before,#menu .items button::after{display:none}
-#menu .items button.pick{color:#ffd75e}
-#menu .items button.warn{color:#ff8a78}
-#menu .items button:active{transform:translateY(var(--k))}
+#menu .items button.pick{color:#ffd37a}
+#menu.wide .items button.pick{transform:translateX(calc(var(--k)*2))}
+#menu .items button.warn{color:#ff9d8a}
 #menu:not(.ready) .items button:not(#play){visibility:hidden}
 #menu:not(.ready) #play{left:0;right:0;top:45%;margin:auto}
-#menu .small,.leaving .small{position:absolute;left:0;right:0;margin:0;text-align:center;font:500 max(11px,calc(var(--k)*8))/1.2 Pixelify,monospace;color:#fff;text-shadow:var(--k) var(--k) 0 #1b1424,0 0 calc(var(--k)*2) #1b1424}
-#menu .small{pointer-events:none}#menu .small span{pointer-events:auto;background:rgba(27,20,36,.72);padding:calc(var(--k)*1) calc(var(--k)*4)}
-#menu .small a{color:#a8dcff}
+#menu .small,.leaving .small{position:absolute;left:0;right:0;bottom:calc(var(--k)*2);margin:0;text-align:center;font:400 max(12px,calc(var(--k)*5.5))/1.2 Jersey,sans-serif;letter-spacing:.03em;color:#fff;text-shadow:0 1px 0 #323353,0 0 4px #323353,0 0 8px #323353;pointer-events:none}
+#menu.wide .small,.leaving.wide .small{text-align:left}
+#menu .small a{color:#ffe3b0;pointer-events:auto}
 /* the controls page matches when opened from the home menu */
-#controls.px{background:rgba(27,20,36,.93);font-family:Pixelify,monospace}
-#controls.px h2{font:700 calc(var(--u)*6)/1.1 Pixelify,monospace;letter-spacing:0;margin:0;color:#ffd75e;text-shadow:3px 3px 0 #000}
+#controls.px{background:rgba(26,31,74,.93);font-family:Jersey,sans-serif}
+#controls.px h2{font:400 calc(var(--u)*8)/1 Jersey,sans-serif;letter-spacing:.02em;margin:0;color:#ffd37a;text-shadow:0 3px 0 #14163a}
 #controls.px .orn{display:none}
-#controls.px dl{font-size:max(14px,calc(var(--u)*2.2))}#controls.px dt{font-weight:700;color:#8fd3ff}
-#controls.px .items button{font:500 max(18px,calc(var(--u)*3.2))/1.2 Pixelify,monospace;color:#ffd75e;text-shadow:3px 3px 0 #000}
+#controls.px dl{font-size:max(17px,calc(var(--u)*2.8));line-height:1.15}#controls.px dt{font-weight:400;color:#9acff5}
+#controls.px .items button{font:400 max(24px,calc(var(--u)*4.4))/1.1 Jersey,sans-serif;letter-spacing:.02em;color:#ffd37a;text-shadow:0 2px 0 #14163a}
 #controls.px .items button::before,#controls.px .items button::after{display:none}

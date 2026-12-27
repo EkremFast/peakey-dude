@@ -371,7 +371,7 @@ function setupInput() {
 const image = src => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error('Could not load ' + src)); i.src = src; });
 
 async function boot() {
-  R = new Renderer($('game')); Sound.init(); const T = ['Circle', 'Triangle', 'circle_02', 'dingbats-366', 'dingbats-489', 'light_03', 'magic_03', 'shape_star_1', 'end'];
+  const homeArt = Home.load(); homeArt.catch(() => { }); R = new Renderer($('game')); Sound.init(); const T = ['Circle', 'Triangle', 'circle_02', 'dingbats-366', 'dingbats-489', 'light_03', 'magic_03', 'shape_star_1', 'end'];
   const [lv, sheet, st, ...imgs] = await Promise.all([fetch('assets/level.json').then(r => { if (!r.ok) throw new Error('Could not load the level'); return r.json(); }), image('assets/sheet.png'), image('assets/shape_star_16.png'), ...T.map(n => image('assets/' + n + '.png'))]);
   L = lv; R.addImage('sheet', sheet, true); T.forEach((n, i) => R.addImage(n, imgs[i]));
   starImg = document.createElement('canvas'); starImg.width = starImg.height = 256; const g = starImg.getContext('2d'); g.drawImage(st, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillRect(0, 0, 256, 256);
@@ -379,7 +379,7 @@ async function boot() {
   const sounds = Promise.all(['BoostStart', 'Chill theme', 'Die', 'Fast theme', 'Grapes', 'Gun', 'HitMed', 'Jump', 'Spin', 'SwordSlash', 'Upgrade', 'WaterHit'].map(n => Sound.load(n).catch(e => console.warn('sound', n, e))));
   buildLevel(); FX = {}; for (const k of ['hit', 'throw', 'fly', 'get', 'grab', 'bounce', 'heliHit', 'slowHit', 'aim', 'gun']) FX[k] = new Effect(L.fx[k], burst);
   S.trail = new Trail(1, [0, .58, 1, .188], 2); S.crutch.trail = new Trail(.5, [.91, .231, .231, 1], 0);
-  if (DEBUG) window.peak = { S, mouse, frame, draw, world, get player() { return player; }, raycast, L, resetPlayer, restore, readSave }; const saved = readSave(); if (saved) { restore(saved); } const going = !!saved && (saved.flags.length > 0 || saved.y > 1); draw(); Home.start(sheet); await sounds; setupInput(); setupMenus();
+  if (DEBUG) window.peak = { S, mouse, frame, draw, world, get player() { return player; }, raycast, L, resetPlayer, restore, readSave }; const saved = readSave(); if (saved) { restore(saved); } const going = !!saved && (saved.flags.length > 0 || saved.y > 1); draw(); await homeArt; Home.start(sheet); await sounds; setupInput(); setupMenus();
   const b = $('play'); b.disabled = false; b.textContent = going ? 'Continue' : 'Play'; $('startRehike').hidden = !going; Home.layout(); b.focus();
   b.onclick = () => {
     Home.stop(); $('menuBtn').hidden = false; b.blur(); if (Sound.ctx) Sound.ctx.resume(); Sound.play('Chill theme', .5, 1, 66, 'calm'); Sound.play('Fast theme', 0, 1, 60, 'fast');
