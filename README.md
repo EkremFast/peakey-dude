@@ -12,10 +12,13 @@ Original: https://yoyoyollie.itch.io/peak
 | Left drag | Pull back and let go to launch |
 | Right button or Space | Hold to aim the crutches, let go to throw, click again to call them back |
 | Middle click or R | Back to the last flag |
+| Esc, P or the Menu button | Pause: keep climbing, back to last flag, or Rehike (start over) |
 | M | Sound on or off |
 
 On a touchscreen, the first finger launches and a second finger aims the crutches.
-Progress is not saved when the page closes, same as the original.
+Your climb saves by itself in the browser, so you come back to the last spot you were holding on to.
+The save stays on that device and browser, and clearing site data erases it.
+The original game had no saving; this was added for the web port.
 
 ## Turn on GitHub Pages
 

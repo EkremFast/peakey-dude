@@ -111,6 +111,7 @@ function burst(k, x, y) {
 }
 function resetPlayer() {
   Sound.play('HitMed'); player.setLinearVelocity({ x: 0, y: 0 }); S.grabbed = false; player.setPosition(S.spawn); S.prev = { ...S.spawn }; S.trans = true; S.wipe = { t: 0, end: false };
+  hold = { ...START, ...world2save(), x: S.spawn.x, y: S.spawn.y, cam: snap(S.spawn.y), hands: [[S.spawn.x, S.spawn.y], [S.spawn.x, S.spawn.y]] }; store();
   after(.34, () => { Object.assign(S.heli, { x: 28, y: 542 }); S.wipe = { t: 0, end: true }; S.trans = false; S.cam.x = 0; S.cam.y = S.cam.wantY = snap(player.getPosition().y); });
 }
 function hitstop(t) {
@@ -210,7 +211,7 @@ function updateCrutch(dt) {
         const bx = c.x - h.x, by = c.y - h.y, bl = Math.hypot(bx, by) || 1; c.thrown = true; c.n = [bx / bl, by / bl]; c.tween = { t: 0, x0: c.x, y0: c.y, x1: snap(h.x), y1: snap(h.y) }; c.trail.clear();
         after(.02, () => {
           if (!c.thrown) return; c.x = snap(h.x); c.y = snap(h.y); c.tween = null; c.n = [h.nx, h.ny]; FX.fly.place(c.x, c.y); FX.fly.stop(); FX.hit.place(c.x, c.y, Math.atan2(h.ny, h.nx)); FX.hit.play();
-          const a = Math.atan2(h.ny, h.nx) - Math.PI / 2; Object.assign(S.plant, { off: false, in: false, x: c.x + h.nx * .5, y: c.y + h.ny * .5, ang: a }); Object.assign(S.plantBar, { off: false, x: c.x, y: c.y, ang: a });
+          plantCrutches(c.x, c.y, h.nx, h.ny);
         });
       }
     }
@@ -249,6 +250,61 @@ function frame(real) {
   const p = player.getPosition(); FX.grab.place(p.x, p.y); FX.bounce.place(p.x, p.y); S.trail.update(p.x, p.y, dt);
   list().forEach(e => e.update(dt)); S.flags.forEach(f => { if (f.t >= 0) f.t += dt; });
   mouse.ld = mouse.lu = mouse.rd = mouse.ru = mouse.reset = false;
+  if ((S.saveIn = (S.saveIn || 0) - real) <= 0) { S.saveIn = .5; saveHere(); }
+}
+
+/* ---------- saving and the pause menu ---------- */
+const SAVE_KEY = 'peak-save-1', START = { v: 1, x: 0, y: 0, cam: 0, spawn: { x: 0, y: 0 }, flags: [], has: false, plant: null, heli: null, hands: [[0, 0], [0, 0]] };
+let paused = false, hold = START; // hold = the last place the climber was hanging on
+const num = v => typeof v === 'number' && isFinite(v), pair = a => Array.isArray(a) && a.length === 2 && a.every(num);
+function store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(hold)); } catch (e) { } }
+function readSave() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const ok = d && d.v === 1 && [d.x, d.y, d.cam].every(num) && d.spawn && num(d.spawn.x) && num(d.spawn.y) && Array.isArray(d.flags) && Array.isArray(d.hands) && d.hands.length === 2 && d.hands.every(pair)
+      && (!d.plant || ([d.plant.x, d.plant.y].every(num) && pair(d.plant.n))) && (!d.heli || pair(d.heli)); return ok ? d : null;
+  } catch (e) { return null; }
+}
+// Everything that is not the climber's position, so a flag or the crutches count at once.
+const world2save = () => ({ spawn: { ...S.spawn }, flags: S.flags.flatMap((f, i) => f.t >= 0 ? [i] : []), has: S.crutch.has, heli: S.heli.on ? [S.heli.x, S.heli.y] : null });
+function saveHere() {
+  if (!S.grabbed || S.trans || S.kin) { hold = { ...hold, ...world2save() }; return store(); }
+  const p = player.getPosition(), c = S.crutch; if (Math.abs(p.y - S.cam.y) > HALF_H) return;
+  hold = { v: 1, x: p.x, y: p.y, cam: S.cam.y, hands: S.hands, plant: S.grabObj === S.plant && !S.plant.off ? { x: c.x, y: c.y, n: c.n } : null, ...world2save() }; store();
+}
+function dropInput() { // forget any half-finished drag or crutch aim
+  mouse.l = mouse.r = mouse.ld = mouse.lu = mouse.rd = mouse.ru = mouse.reset = false; S.drag = S.aim = null; S.hold = [0, 0]; S.sq.over = 1; S.sq.dir = [0, 1];
+  if (S.crutch.aim) { S.crutch.aim = null; S.aimW = 0; S.scale = 1; Sound.stop('Die'); }
+}
+function plantCrutches(x, y, nx, ny) {
+  const a = Math.atan2(ny, nx) - Math.PI / 2, c = S.crutch; c.x = x; c.y = y; c.n = [nx, ny]; c.thrown = true;
+  Object.assign(S.plant, { off: false, in: false, x: x + nx * .5, y: y + ny * .5, ang: a }); Object.assign(S.plantBar, { off: false, x, y, ang: a });
+}
+function restore(d) {
+  timers.length = stops.length = 0; dropInput(); heliActive(false); S.scale = 1; S.acc = 0; S.shakes = []; S.chroma = .049; S.exposure = 0; S.kin = S.trans = false; S.wipe = null; S.touching = {}; S.cool = .02;
+  list().forEach(function clear(e) { e.ps = []; e.on = e.was = false; e.kids.forEach(clear); });
+  player.setType('dynamic'); player.setMassData({ mass: 1, center: { x: 0, y: 0 }, I: 0 }); player.setPosition({ x: d.x, y: d.y }); player.setLinearVelocity({ x: 0, y: 0 });
+  S.prev = { x: d.x, y: d.y }; S.grabbed = true; S.spin = 0; S.hands = d.hands; S.grabObj = null; playerSize(1.4, 1.8); S.trail.clear();
+  S.cam.x = 0; S.cam.y = S.cam.wantY = d.cam; S.spawn = { ...d.spawn }; S.flags.forEach((f, i) => { f.t = d.flags.includes(i) ? 0 : -1; }); boxes.forEach(b => { b.in = false; });
+  const c = S.crutch; c.has = !!d.has; c.thrown = false; c.tween = null; c.n = [0, 1]; c.trail.clear(); S.pickup.off = c.has; S.plant.off = S.plantBar.off = true; if (c.has) { c.x = d.x + 1; c.y = d.y; } else { c.x = -1.07; c.y = 310.88; }
+  if (d.plant && c.has) { plantCrutches(d.plant.x, d.plant.y, ...d.plant.n); S.plant.in = true; S.grabObj = S.plant; }
+  Object.assign(S.heli, { x: d.heli ? d.heli[0] : 28, y: d.heli ? d.heli[1] : 542, vx: 0, vy: 0, cool: 0, stay: false }); if (d.heli) heliActive(true);
+  hold = d;
+}
+function setPaused(on) {
+  if (on === paused || $('menu')) return; paused = on; dropInput(); $('pause').hidden = !on; armRehike(false);
+  if (Sound.ctx) on ? Sound.ctx.suspend() : Sound.ctx.resume();
+  if (on) { saveHere(); $('height').textContent = 'Flag ' + S.flags.filter(f => f.t >= 0).length + ' of ' + S.flags.length + '. Your climb is saved.'; $('resume').focus(); } else if (document.activeElement) document.activeElement.blur();
+}
+let armed = false;
+function armRehike(on) { armed = on; $('rehike').textContent = on ? 'Sure? This erases your climb' : 'Rehike (start over)'; }
+function setupPause() {
+  $('resume').onclick = () => setPaused(false); $('toflag').onclick = () => { setPaused(false); resetPlayer(); };
+  $('rehike').onclick = () => { if (!armed) return armRehike(true); restore(START); store(); setPaused(false); };
+  $('menuBtn').onclick = () => setPaused(!paused);
+  addEventListener('keydown', e => { if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); setPaused(!paused); } });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setPaused(true); }); // browsers use Esc to leave full screen
+  addEventListener('pagehide', () => { if (!$('menu')) saveHere(); });
 }
 
 /* ---------- drawing ---------- */
@@ -288,14 +344,14 @@ function drawWipe() {
 
 /* ---------- input ---------- */
 function setupInput() {
-  const inMenu = e => !!e.target.closest('#menu');
+  const inMenu = e => !!e.target.closest('#menu, #pause');
   const at = e => { const r = $('game').getBoundingClientRect(); mouse.x = (e.clientX - r.left) / r.width; mouse.y = (e.clientY - r.top) / r.height; };
   const down = b => { if (b === 0) { mouse.l = mouse.ld = true; } if (b === 2) { mouse.r = mouse.rd = true; } if (b === 1) mouse.reset = true; };
   const up = b => { if (b === 0 && mouse.l) { mouse.l = false; mouse.lu = true; } if (b === 2 && mouse.r) { mouse.r = false; mouse.ru = true; } };
   addEventListener('mousemove', at); addEventListener('mouseup', e => { at(e); up(e.button); });
   $('stage').addEventListener('mousedown', e => { if (inMenu(e)) return; e.preventDefault(); at(e); down(e.button); });
   addEventListener('contextmenu', e => e.preventDefault()); addEventListener('auxclick', e => e.preventDefault());
-  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyR') mouse.reset = true; if (e.code === 'Space') { e.preventDefault(); down(2); } if (e.code === 'KeyM') Sound.mute(); });
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) Sound.mute(); if (e.repeat || paused || $('menu')) return; if (e.code === 'KeyR') mouse.reset = true; if (e.code === 'Space') { e.preventDefault(); down(2); } });
   addEventListener('keyup', e => { if (e.code === 'Space') up(2); }); addEventListener('blur', () => { up(0); up(2); });
   const ids = new Map(); // first finger = left button, second finger = crutches
   const st = $('stage'); st.addEventListener('touchstart', e => { if (inMenu(e)) return; e.preventDefault(); for (const t of e.changedTouches) { const b = [...ids.values()].includes(0) ? 2 : 0; ids.set(t.identifier, b); at(t); down(b); } }, { passive: false });
@@ -314,12 +370,12 @@ async function boot() {
   const sounds = Promise.all(['BoostStart', 'Chill theme', 'Die', 'Fast theme', 'Grapes', 'Gun', 'HitMed', 'Jump', 'Spin', 'SwordSlash', 'Upgrade', 'WaterHit'].map(n => Sound.load(n).catch(e => console.warn('sound', n, e))));
   buildLevel(); FX = {}; for (const k of ['hit', 'throw', 'fly', 'get', 'grab', 'bounce', 'heliHit', 'slowHit', 'aim', 'gun']) FX[k] = new Effect(L.fx[k], burst);
   S.trail = new Trail(1, [0, .58, 1, .188], 2); S.crutch.trail = new Trail(.5, [.91, .231, .231, 1], 0);
-  if (DEBUG) window.peak = { S, mouse, frame, draw, world, get player() { return player; }, raycast, L, resetPlayer }; draw(); await sounds; setupInput();
-  const b = $('play'); b.disabled = false; b.textContent = 'Play';
+  if (DEBUG) window.peak = { S, mouse, frame, draw, world, get player() { return player; }, raycast, L, resetPlayer, restore, readSave }; const saved = readSave(); if (saved) { restore(saved); $('saved').hidden = false; $('saved').textContent = 'Saved climb: flag ' + saved.flags.length + ' of ' + S.flags.length; } draw(); await sounds; setupInput(); setupPause();
+  const b = $('play'); b.disabled = false; b.textContent = saved ? 'Continue' : 'Play';
   b.onclick = () => {
     $('menu').remove(); if (Sound.ctx) Sound.ctx.resume(); Sound.play('Chill theme', .5, 1, 66, 'calm'); Sound.play('Fast theme', 0, 1, 60, 'fast');
-    let last = performance.now(); const tick = now => { const d = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; try { frame(d); draw(); } catch (e) { fail(e); return; } requestAnimationFrame(tick); }; if (!window.peakManual) requestAnimationFrame(tick);
-    document.addEventListener('visibilitychange', () => { if (Sound.ctx) document.hidden ? Sound.ctx.suspend() : Sound.ctx.resume(); });
+    let last = performance.now(); const tick = now => { const d = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; try { if (!paused) { frame(d); draw(); } } catch (e) { fail(e); return; } requestAnimationFrame(tick); }; if (!window.peakManual) requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', () => { if (Sound.ctx) document.hidden || paused ? Sound.ctx.suspend() : Sound.ctx.resume(); });
   };
 }
 function fail(e) { console.error(e); const d = $('error'); d.hidden = false; d.textContent = 'Something went wrong: ' + e.message; }
