@@ -69,10 +69,10 @@ const Home = {
     const { g, w, h, t } = this, cx = Math.round(w / 2), hor = h - 4; g.globalAlpha = 1; g.fillStyle = '#4d9be6'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(143,211,255,.13)'; g.fillRect(0, h * (.3 + i * .1) | 0, w, h); }
     const low = w > 330 && w < 560 && h > 220, sx = low ? cx - 101 : Math.max(34, cx - 150), sy = low ? this.ty + 100 : Math.max(26, this.ty + 8), // keep the sun clear of the cliffs
-      disc = (r, c) => { g.fillStyle = c; for (let y = -r; y <= r; y++) { const q = Math.round(Math.sqrt(r * r - y * y)); g.fillRect(sx - q, sy + y, q * 2, 1); } }; [40, 31, 23].forEach((r, i) => disc(r + Math.round(Math.sin(t * .8 + i)), 'rgba(255,240,190,.13)')); disc(15, '#ffe9a8'); disc(12, '#fffbe8');
+      disc = (r, c) => { g.fillStyle = c; for (let y = -r; y <= r; y++) { const q = Math.round(Math.sqrt(r * r - y * y)); g.fillRect(sx - q, sy + y, q * 2, 1); } }; const sun = () => { [40, 31, 23].forEach((r, i) => disc(r + Math.round(Math.sin(t * .8 + i)), 'rgba(255,240,190,.13)')); disc(15, '#ffe9a8'); disc(12, '#fffbe8'); }; if (!low) sun();
     const cloud = (n, y, v, a) => { const s = L.sprites[n].r[2], x = -(t * v % s); g.globalAlpha = a; for (let i = 0; i <= w / s + 1; i++) this.sprite(n, x + i * s, y); g.globalAlpha = 1; };
     cloud('Cloud3', this.ty - 30, 3, .9); g.globalAlpha = .82; this.sprite('Background', cx - 480, hor - 172, true); this.sprite('Background', cx + 160, hor - 172, true); this.sprite('Background', cx - 160, hor - 172); g.globalAlpha = 1;
-    cloud('Cloud1', hor - 92, 2, .8); cloud('Cloud2', hor - 50, 6, 1); g.drawImage(this.far, 0, 0); g.drawImage(this.near, 0, 0);
+    if (low) sun(); cloud('Cloud1', hor - 92, 2, .8); cloud('Cloud2', hor - 50, 6, 1); g.drawImage(this.far, 0, 0); g.drawImage(this.near, 0, 0);
     for (const f of this.flakes) { const x = ((f[0] * w + Math.sin(t * .7 + f[3]) * 9 - t * f[2] * 9) % w + w) % w, y = (f[1] * h + t * f[2] * 16) % h; g.fillStyle = f[4] > 1 ? '#fff' : 'rgba(235,245,255,.8)'; g.fillRect(x | 0, y | 0, f[4], f[4]); }
     this.sprite(L.wave[Math.floor(t * 6) % 4], this.tx + 132, this.ty - 14); g.drawImage(this.title, this.tx, this.ty);
     let pick = this.spots.find(s => s.b === document.activeElement); if (!pick) pick = this.spots.find(s => s.b === this.last) || this.spots[0]; this.last = pick.b;
