@@ -17,7 +17,7 @@ const Sound = {
     s.connect(g); g.connect(this.out); s.start(); return this.live[key] = { s, g };
   },
   stop(k) { const l = this.live[k]; if (l) { try { l.s.stop(); } catch (e) { } delete this.live[k]; } },
-  mute() { this.muted = !this.muted; if (this.out) this.out.gain.value = this.muted ? 0 : 1; $('mute').textContent = this.muted ? 'Sound: off' : 'Sound: on'; }
+  mute() { this.muted = !this.muted; if (this.out) this.out.gain.value = this.muted ? 0 : 1; document.querySelectorAll('.soundBtn').forEach(b => { b.textContent = this.muted ? 'Sound: off' : 'Sound: on'; }); }
 };
 
 /* ---------- level ---------- */
@@ -251,6 +251,7 @@ function frame(real) {
   list().forEach(e => e.update(dt)); S.flags.forEach(f => { if (f.t >= 0) f.t += dt; });
   mouse.ld = mouse.lu = mouse.rd = mouse.ru = mouse.reset = false;
   if ((S.saveIn = (S.saveIn || 0) - real) <= 0) { S.saveIn = .5; saveHere(); }
+  updateFlags();
 }
 
 /* ---------- saving and the pause menu ---------- */
@@ -292,18 +293,38 @@ function restore(d) {
   hold = d;
 }
 function setPaused(on) {
-  if (on === paused || $('menu')) return; paused = on; dropInput(); $('pause').hidden = !on; armRehike(false);
+  if (on === paused || $('menu')) return; paused = on; dropInput(); $('pause').hidden = !on; $('menuBtn').hidden = on; disarm();
   if (Sound.ctx) on ? Sound.ctx.suspend() : Sound.ctx.resume();
-  if (on) { saveHere(); $('height').textContent = 'Flag ' + S.flags.filter(f => f.t >= 0).length + ' of ' + S.flags.length + '. Your climb is saved.'; $('resume').focus(); } else if (document.activeElement) document.activeElement.blur();
+  if (on) { saveHere(); $('resume').focus(); } else { $('controls').hidden = true; if (document.activeElement) document.activeElement.blur(); }
 }
-let armed = false;
-function armRehike(on) { armed = on; $('rehike').textContent = on ? 'Sure? This erases your climb' : 'Rehike (start over)'; }
-function setupPause() {
+// Flag count: a number while playing, one little flag per checkpoint in the menus.
+const FLAG = '<svg><use href="#flag"/></svg>';
+let shown = '';
+function updateFlags() {
+  const got = S.flags.map(f => f.t >= 0), key = got.join(); if (key === shown) return; const n = got.filter(Boolean).length, total = got.length, first = !shown; shown = key;
+  $('hudCount').textContent = n + ' / ' + total; const h = $('hud'); h.classList.remove('pop'); if (!first && n) { void h.offsetWidth; h.classList.add('pop'); }
+  document.querySelectorAll('.pips').forEach(p => { if (!p.children.length) p.innerHTML = FLAG.repeat(total); got.forEach((g, i) => p.children[i].classList.toggle('on', g)); });
+  document.querySelectorAll('.count').forEach(c => { c.innerHTML = '<b>' + n + '</b> of <b>' + total + '</b> flags reached'; });
+}
+function disarm() { document.querySelectorAll('.rehike').forEach(b => { b.classList.remove('warn'); b.textContent = 'Rehike'; }); }
+function setupMenus() {
+  const each = (q, f) => document.querySelectorAll(q).forEach(f), openMenu = () => !$('controls').hidden ? $('controls') : $('menu') || (paused ? $('pause') : null); let from;
+  each('.motes', m => { for (let i = 0; i < 16; i++) { const e = document.createElement('i'), t = 9 + Math.random() * 12; e.style.cssText = `left:${Math.random() * 105 - 8}%;animation-duration:${t}s;animation-delay:${-Math.random() * t}s`; m.append(e); } });
+  each('.items button', b => { b.addEventListener('pointerenter', () => b.focus({ preventScroll: true })); b.addEventListener('blur', () => { if (b.classList.contains('warn')) disarm(); }); });
+  each('.controlsBtn', b => { b.onclick = () => { from = b; $('controls').hidden = false; $('back').focus(); }; });
+  const closeControls = () => { $('controls').hidden = true; from.focus(); }; $('back').onclick = closeControls;
+  each('.soundBtn', b => { b.onclick = () => Sound.mute(); });
+  each('.fullBtn', b => { b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }; });
+  const rehike = then => e => { const b = e.currentTarget; if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = 'Erase this climb?'; return; } disarm(); restore(START); store(); updateFlags(); then(); };
+  $('rehike').onclick = rehike(() => setPaused(false)); $('startRehike').onclick = rehike(() => $('play').click());
   $('resume').onclick = () => setPaused(false); $('toflag').onclick = () => { setPaused(false); resetPlayer(); };
-  $('rehike').onclick = () => { if (!armed) return armRehike(true); restore(START); store(); setPaused(false); };
-  $('menuBtn').onclick = () => setPaused(!paused);
-  addEventListener('keydown', e => { if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); setPaused(!paused); } });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setPaused(true); }); // browsers use Esc to leave full screen
+  $('menuBtn').onclick = () => setPaused(true);
+  addEventListener('keydown', e => {
+    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { e.preventDefault(); if (!$('controls').hidden) closeControls(); else setPaused(!paused); return; }
+    const step = { ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 }[e.code], m = openMenu(); if (!step || !m) return; e.preventDefault();
+    const l = [...m.querySelectorAll('.items button')].filter(b => !b.hidden && !b.disabled), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + step + l.length) % l.length].focus();
+  });
+  document.addEventListener('fullscreenchange', () => { each('.fullBtn', b => { b.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; }); if (!document.fullscreenElement) setPaused(true); }); // browsers use Esc to leave full screen
   addEventListener('pagehide', () => { if (!$('menu')) saveHere(); });
 }
 
@@ -344,20 +365,18 @@ function drawWipe() {
 
 /* ---------- input ---------- */
 function setupInput() {
-  const inMenu = e => !!e.target.closest('#menu, #pause');
   const at = e => { const r = $('game').getBoundingClientRect(); mouse.x = (e.clientX - r.left) / r.width; mouse.y = (e.clientY - r.top) / r.height; };
   const down = b => { if (b === 0) { mouse.l = mouse.ld = true; } if (b === 2) { mouse.r = mouse.rd = true; } if (b === 1) mouse.reset = true; };
   const up = b => { if (b === 0 && mouse.l) { mouse.l = false; mouse.lu = true; } if (b === 2 && mouse.r) { mouse.r = false; mouse.ru = true; } };
   addEventListener('mousemove', at); addEventListener('mouseup', e => { at(e); up(e.button); });
-  $('stage').addEventListener('mousedown', e => { if (inMenu(e)) return; e.preventDefault(); at(e); down(e.button); });
+  $('stage').addEventListener('mousedown', e => { e.preventDefault(); at(e); down(e.button); });
   addEventListener('contextmenu', e => e.preventDefault()); addEventListener('auxclick', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) Sound.mute(); if (e.repeat || paused || $('menu')) return; if (e.code === 'KeyR') mouse.reset = true; if (e.code === 'Space') { e.preventDefault(); down(2); } });
   addEventListener('keyup', e => { if (e.code === 'Space') up(2); }); addEventListener('blur', () => { up(0); up(2); });
   const ids = new Map(); // first finger = left button, second finger = crutches
-  const st = $('stage'); st.addEventListener('touchstart', e => { if (inMenu(e)) return; e.preventDefault(); for (const t of e.changedTouches) { const b = [...ids.values()].includes(0) ? 2 : 0; ids.set(t.identifier, b); at(t); down(b); } }, { passive: false });
+  const st = $('stage'); st.addEventListener('touchstart', e => { e.preventDefault(); for (const t of e.changedTouches) { const b = [...ids.values()].includes(0) ? 2 : 0; ids.set(t.identifier, b); at(t); down(b); } }, { passive: false });
   st.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (![...ids.values()].includes(2) || ids.get(t.identifier) === 2) at(t); }, { passive: false });
   const end = e => { for (const t of e.changedTouches) { const b = ids.get(t.identifier); ids.delete(t.identifier); if (b !== undefined) { at(t); up(b); } } }; st.addEventListener('touchend', end); st.addEventListener('touchcancel', end);
-  $('mute').onclick = e => { Sound.mute(); e.target.blur(); }; $('full').onclick = e => { e.target.blur(); if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); };
 }
 const image = src => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error('Could not load ' + src)); i.src = src; });
 
@@ -370,10 +389,10 @@ async function boot() {
   const sounds = Promise.all(['BoostStart', 'Chill theme', 'Die', 'Fast theme', 'Grapes', 'Gun', 'HitMed', 'Jump', 'Spin', 'SwordSlash', 'Upgrade', 'WaterHit'].map(n => Sound.load(n).catch(e => console.warn('sound', n, e))));
   buildLevel(); FX = {}; for (const k of ['hit', 'throw', 'fly', 'get', 'grab', 'bounce', 'heliHit', 'slowHit', 'aim', 'gun']) FX[k] = new Effect(L.fx[k], burst);
   S.trail = new Trail(1, [0, .58, 1, .188], 2); S.crutch.trail = new Trail(.5, [.91, .231, .231, 1], 0);
-  if (DEBUG) window.peak = { S, mouse, frame, draw, world, get player() { return player; }, raycast, L, resetPlayer, restore, readSave }; const saved = readSave(); if (saved) { restore(saved); $('saved').hidden = false; $('saved').textContent = 'Saved climb: flag ' + saved.flags.length + ' of ' + S.flags.length; } draw(); await sounds; setupInput(); setupPause();
-  const b = $('play'); b.disabled = false; b.textContent = saved ? 'Continue' : 'Play';
+  if (DEBUG) window.peak = { S, mouse, frame, draw, world, get player() { return player; }, raycast, L, resetPlayer, restore, readSave }; const saved = readSave(); if (saved) { restore(saved); } const going = !!saved && (saved.flags.length > 0 || saved.y > 1); updateFlags(); draw(); await sounds; setupInput(); setupMenus();
+  const b = $('play'); b.disabled = false; b.textContent = going ? 'Continue' : 'Play'; $('startRehike').hidden = !going; b.focus();
   b.onclick = () => {
-    $('menu').remove(); if (Sound.ctx) Sound.ctx.resume(); Sound.play('Chill theme', .5, 1, 66, 'calm'); Sound.play('Fast theme', 0, 1, 60, 'fast');
+    $('menu').remove(); $('hud').hidden = $('menuBtn').hidden = false; b.blur(); if (Sound.ctx) Sound.ctx.resume(); Sound.play('Chill theme', .5, 1, 66, 'calm'); Sound.play('Fast theme', 0, 1, 60, 'fast');
     let last = performance.now(); const tick = now => { const d = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; try { if (!paused) { frame(d); draw(); } } catch (e) { fail(e); return; } requestAnimationFrame(tick); }; if (!window.peakManual) requestAnimationFrame(tick);
     document.addEventListener('visibilitychange', () => { if (Sound.ctx) document.hidden || paused ? Sound.ctx.suspend() : Sound.ctx.resume(); });
   };

@@ -5,57 +5,64 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Peak</title>
 <link rel="icon" href="icon.png">
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.5 system-ui,sans-serif;overflow:hidden}
-#stage{position:fixed;inset:0;margin:auto;width:min(100vw,177.778vh);height:min(100vh,56.25vw);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#game{image-rendering:pixelated}
-[hidden]{display:none!important}
-#menu,#pause{position:absolute;inset:0;overflow:auto;display:flex;background:rgba(10,20,40,.72);padding:16px}
-#card{margin:auto;max-width:460px;text-align:center}
-h1{font-size:2.6rem;line-height:1.1;margin:0 0 6px}
-p{margin:0 0 12px}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;margin:0 0 16px;font-size:.95rem}
-dt{font-weight:700;color:#ffaa23}dd{margin:0}
-button{font:inherit;cursor:pointer;color:#fff;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:4px 10px}
-#play{font-size:1.2rem;font-weight:700;background:#ffaa23;color:#1a1204;border:0;padding:10px 40px}
-#pcard{margin:auto;width:300px;text-align:center}
-#pcard button{display:block;width:100%;margin:0 0 10px;padding:10px;font-weight:700}
-#resume{background:#ffaa23;color:#1a1204;border:0}
-#play:disabled{background:#667;color:#dde;cursor:wait}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.small{font-size:.8rem;color:#c5cfe2;margin:12px 0 0}
-#bar{position:fixed;right:8px;bottom:8px;display:flex;gap:6px;font-size:.75rem;opacity:.55}#bar:hover,#bar:focus-within{opacity:1}
-#error{position:fixed;left:0;right:0;top:0;padding:12px;background:#8d1f1f;text-align:center}
-a{color:#9fd0ff}
-</style>
+<link rel="stylesheet" href="menu.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="flag" viewBox="0 0 20 29"><path d="M3 1.500V28" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><path d="M4 2C9 0 12 5 19 3 16 7 17 10 19 13 12 15 9 10 4 13Z" fill="currentColor"/></symbol>
+<symbol id="ornament" viewBox="0 0 480 56"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+<path d="M200 46 226 16 234 25 240 6 247 24 255 15 280 46" stroke-width="2.500"/><path d="M233 26 240 33 248 25" stroke-width="1.500"/>
+<g id="half"><path d="M200 46C170 46 168 18 146 18 130 18 127 36 140 37 149 37 149 27 142 28" stroke-width="2.200"/><path d="M186 43C160 52 130 48 96 42" stroke-width="1.800"/><path d="M96 42C84 40 80 30 88 27 95 26 96 34 91 34" stroke-width="1.600"/></g>
+<use href="#half" transform="matrix(-1 0 0 1 480 0)"/></g>
+<path d="M4 43 104 41.500V45Z M476 43 376 41.500V45Z M240 42 245 49 240 56 235 49Z" fill="currentColor"/></symbol>
+</svg>
 <div id="stage">
 <canvas id="game"></canvas><canvas id="wipe"></canvas>
-<div id="menu"><div id="card">
+<div id="hud" hidden><svg aria-hidden="true"><use href="#flag"/></svg><span id="hudCount"></span></div>
+</div>
+<button id="menuBtn" hidden>Menu</button>
+
+<div id="menu" class="screen"><div class="motes"></div><div>
 <h1>Peak</h1>
-<p>Climb the mountain.</p>
-<dl>
-<dt>Left drag</dt><dd>Pull back and let go to launch</dd>
-<dt>Right button</dt><dd>Hold to aim your crutches, let go to throw, click again to call them back (once you find them). Space also works.</dd>
-<dt>Middle click or R</dt><dd>Back to the last flag</dd>
-<dt>Esc</dt><dd>Menu. Your climb saves by itself.</dd>
-</dl>
-<p id="saved" hidden></p>
+<svg class="orn" viewBox="0 0 480 56" aria-hidden="true"><use href="#ornament"/></svg>
+<div class="flags"><div class="pips" aria-hidden="true"></div><p class="count"></p></div>
+<div class="items">
 <button id="play" disabled>Loading…</button>
+<button id="startRehike" class="rehike" hidden>Rehike</button>
+<button class="controlsBtn">Controls</button>
+<button class="soundBtn">Sound: on</button>
+<button class="fullBtn">Full screen</button>
+</div>
 <p class="small">By Yoyoyollie and Astolsko. <a href="https://yoyoyollie.itch.io/peak">Original game</a></p>
 </div></div>
-<div id="pause" role="dialog" aria-label="Paused" hidden><div id="pcard">
-<h1>Paused</h1>
-<p id="height"></p>
+
+<div id="pause" class="screen" role="dialog" aria-label="Paused" hidden><div class="motes"></div><div>
+<h2>Paused</h2>
+<svg class="orn" viewBox="0 0 480 56" aria-hidden="true"><use href="#ornament"/></svg>
+<div class="flags"><div class="pips" aria-hidden="true"></div><p class="count"></p></div>
+<div class="items">
 <button id="resume">Keep climbing</button>
 <button id="toflag">Back to last flag</button>
-<button id="rehike">Rehike (start over)</button>
-</div></div>
+<button class="controlsBtn">Controls</button>
+<button class="soundBtn">Sound: on</button>
+<button class="fullBtn">Full screen</button>
+<button id="rehike" class="rehike">Rehike</button>
 </div>
-<div id="bar"><button id="menuBtn">Menu</button><button id="mute">Sound: on</button><button id="full">Full screen</button></div>
+<svg class="orn low" viewBox="0 0 480 56" aria-hidden="true"><use href="#ornament"/></svg>
+</div></div>
+
+<div id="controls" class="screen" role="dialog" aria-label="Controls" hidden><div>
+<h2>Controls</h2>
+<svg class="orn" viewBox="0 0 480 56" aria-hidden="true"><use href="#ornament"/></svg>
+<dl>
+<dt>Left drag</dt><dd>Pull back and let go to launch</dd>
+<dt>Right button or Space</dt><dd>Hold to aim your crutches, let go to throw, press again to call them back (once you find them)</dd>
+<dt>Middle click or R</dt><dd>Back to the last flag</dd>
+<dt>Touchscreen</dt><dd>First finger launches, second finger aims the crutches</dd>
+<dt>Esc</dt><dd>Menu. Your climb saves by itself.</dd>
+</dl>
+<div class="items"><button id="back">Back</button></div>
+</div></div>
 <div id="error" role="alert" hidden></div>
 <script src="lib/planck.min.js"></script><script src="render.js"></script><script src="particles.js"></script><script src="game.js"></script>
 </body>

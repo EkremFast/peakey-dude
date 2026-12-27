@@ -34,3 +34,6 @@ Physics uses [Planck.js](https://github.com/piqnt/planck.js) (MIT, license in `l
 - `game.js`: game logic
 - `render.js`: graphics
 - `particles.js`: effects
+- `menu.css`: menus and the flag counter
+
+Menu fonts are [Cinzel](https://github.com/NDISCOVER/Cinzel) and Cinzel Decorative (SIL Open Font License, licenses in `fonts/`).
