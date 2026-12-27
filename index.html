@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Peak</title>
+<link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.5 system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;margin:auto;width:min(100vw,177.778vh);height:min(100vh,56.25vw);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#game{image-rendering:pixelated}
+#menu{position:absolute;inset:0;overflow:auto;display:flex;background:rgba(10,20,40,.72);padding:16px}
+#card{margin:auto;max-width:460px;text-align:center}
+h1{font-size:2.6rem;line-height:1.1;margin:0 0 6px}
+p{margin:0 0 12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;margin:0 0 16px;font-size:.95rem}
+dt{font-weight:700;color:#ffaa23}dd{margin:0}
+button{font:inherit;cursor:pointer;color:#fff;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:4px 10px}
+#play{font-size:1.2rem;font-weight:700;background:#ffaa23;color:#1a1204;border:0;padding:10px 40px}
+#play:disabled{background:#667;color:#dde;cursor:wait}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.small{font-size:.8rem;color:#c5cfe2;margin:12px 0 0}
+#bar{position:fixed;right:8px;bottom:8px;display:flex;gap:6px;font-size:.75rem;opacity:.55}#bar:hover,#bar:focus-within{opacity:1}
+#error{position:fixed;left:0;right:0;top:0;padding:12px;background:#8d1f1f;text-align:center}
+a{color:#9fd0ff}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="game"></canvas><canvas id="wipe"></canvas>
+<div id="menu"><div id="card">
+<h1>Peak</h1>
+<p>Climb the mountain.</p>
+<dl>
+<dt>Left drag</dt><dd>Pull back and let go to launch</dd>
+<dt>Right button</dt><dd>Hold to aim your crutches, let go to throw, click again to call them back (once you find them). Space also works.</dd>
+<dt>Middle click or R</dt><dd>Back to the last flag</dd>
+</dl>
+<button id="play" disabled>Loading…</button>
+<p class="small">By Yoyoyollie and Astolsko. <a href="https://yoyoyollie.itch.io/peak">Original game</a></p>
+</div></div>
+</div>
+<div id="bar"><button id="mute">Sound: on</button><button id="full">Full screen</button></div>
+<div id="error" role="alert" hidden></div>
+<script src="lib/planck.min.js"></script><script src="render.js"></script><script src="particles.js"></script><script src="game.js"></script>
+</body>
+</html>
