@@ -37,7 +37,8 @@ Physics uses [Planck.js](https://github.com/piqnt/planck.js) (MIT, license in `l
 - `render.js`: graphics
 - `particles.js`: effects
 - `home.js`: the home menu, drawn from the game's own sprites plus `assets/home/`
-- `cover.png`, `share.png`: box art and the picture shown when the link is shared
+- `cover.png`, `switch-icon.png`: box art, tall and square
+- `share.png`: the picture shown when the link is shared
 - `menu.css`: menu styles
 
 Menu fonts are [Jersey 20](https://github.com/scfried/soft-type-jersey) and [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License, licenses in `fonts/`).
